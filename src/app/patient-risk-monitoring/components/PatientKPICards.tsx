@@ -5,36 +5,31 @@ export default function PatientKPICards() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <MetricCard
-        label="Critical Risk Patients"
+        label="Critical Risk"
         value="5"
-        subtext="Require immediate clinical review"
-        trend={{ value: '+2 since yesterday', direction: 'up', positive: false }}
-        icon="ExclamationCircleIcon"
-        iconVariant="solid"
+        subtext="Immediate review needed"
+        trend={{ value: '+2 today', direction: 'up', positive: false }}
         variant="critical"
       />
       <MetricCard
         label="Unreachable (48h+)"
         value="11"
-        subtext="No Voice AI or USSD response"
-        trend={{ value: '4.5% of enrolled', direction: 'neutral', positive: false }}
-        icon="PhoneXMarkIcon"
+        subtext="No SMS check-in reply"
+        trend={{ value: '4.5%', direction: 'neutral', positive: false }}
         variant="warning"
       />
       <MetricCard
-        label="Call Completion Rate"
+        label="Check-In Rate"
         value="83.2%"
-        subtext="Last 7 days — 206 / 247 calls answered"
-        trend={{ value: '+1.4% vs last week', direction: 'up', positive: true }}
-        icon="PhoneArrowUpRightIcon"
+        subtext="206 / 247 mothers (7d)"
+        trend={{ value: '+1.4%', direction: 'up', positive: true }}
         variant="positive"
       />
       <MetricCard
         label="Avg Risk Score"
         value="3.7"
-        subtext="Scale 1–10 across active patients"
-        trend={{ value: '+0.3 this week', direction: 'up', positive: false }}
-        icon="ChartBarIcon"
+        subtext="Out of 10"
+        trend={{ value: '+0.3', direction: 'up', positive: false }}
         variant="default"
       />
     </div>

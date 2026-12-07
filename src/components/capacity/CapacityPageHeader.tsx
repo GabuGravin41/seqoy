@@ -14,7 +14,9 @@ export default function CapacityPageHeader({ onRefresh, onNewReferral }: Capacit
   const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
-    setLastSync('16:31 EAT');
+    setLastSync(
+      new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' EAT'
+    );
   }, []);
 
   const handleRefresh = async () => {
@@ -27,49 +29,32 @@ export default function CapacityPageHeader({ onRefresh, onNewReferral }: Capacit
       setLastSync(
         new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' EAT'
       );
-      toast.success('Capacity data refreshed', {
-        description: 'All 6 referral hospitals synced in real time',
-      });
-    }, 800);
+      toast.success('Capacity refreshed');
+    }, 500);
   };
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-border">
+    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
       <div>
-        <p className="text-[11px] font-bold tracking-[0.16em] text-jungle uppercase">Delay 3 · Live Readiness</p>
-        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-foreground tracking-[-0.025em]">
-          Hospital Capacity Network
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-[-0.025em]">
+          Hospitals
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Live ICU beds, theatre readiness, and unreserved O-negative blood across referral hospitals.
+          Live ICU, theatre, and O-negative readiness
+          {lastSync ? ` · Synced ${lastSync}` : ''}
         </p>
       </div>
       <div className="flex items-center gap-2.5">
-        {lastSync && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-secondary rounded-md border border-border">
-            <span className="w-2 h-2 rounded-full bg-jungle pulse-dot" />
-            <span className="text-xs font-medium text-muted-foreground font-tabular">
-              Synced {lastSync}
-            </span>
-          </div>
-        )}
-        <button
-          onClick={handleRefresh}
-          disabled={syncing}
-          className="btn-secondary text-xs"
-        >
+        <button onClick={handleRefresh} disabled={syncing} className="btn-secondary text-xs">
           <Icon
             name="ArrowPathIcon"
             size={14}
             variant="outline"
             className={syncing ? 'animate-spin' : ''}
           />
-          {syncing ? 'Syncing...' : 'Refresh'}
+          {syncing ? 'Syncing' : 'Refresh'}
         </button>
-        <button
-          onClick={onNewReferral}
-          className="btn-primary text-xs"
-        >
+        <button onClick={onNewReferral} className="btn-primary text-xs">
           <Icon name="PlusIcon" size={14} variant="outline" />
           New Referral
         </button>

@@ -1,31 +1,22 @@
 import React from 'react';
-import Icon from '@/components/ui/AppIcon';
 
 interface MetricCardProps {
   label: string;
   value: string | number;
   subtext?: string;
   trend?: { value: string; direction: 'up' | 'down' | 'neutral'; positive?: boolean };
-  icon: string;
+  icon?: string;
   iconVariant?: 'outline' | 'solid';
   variant?: 'default' | 'critical' | 'warning' | 'positive' | 'hero';
   className?: string;
 }
 
 const topAccentStyles = {
-  default: 'border-t-2 border-t-foreground/80',
+  default: 'border-t-2 border-t-border',
   critical: 'border-t-2 border-t-scarlet',
   warning: 'border-t-2 border-t-amber-600',
-  positive: 'border-t-2 border-t-jungle',
-  hero: 'border-t-2 border-t-scarlet',
-};
-
-const iconColorStyles = {
-  default: 'text-muted-foreground',
-  critical: 'text-scarlet',
-  warning: 'text-amber-600',
-  positive: 'text-jungle',
-  hero: 'text-scarlet',
+  positive: 'border-t-2 border-t-navy',
+  hero: 'border-t-2 border-t-navy',
 };
 
 export default function MetricCard({
@@ -33,65 +24,37 @@ export default function MetricCard({
   value,
   subtext,
   trend,
-  icon,
-  iconVariant = 'outline',
   variant = 'default',
   className = '',
 }: MetricCardProps) {
   return (
     <div
-      className={`rounded-md border border-border bg-card p-5 flex flex-col gap-3 ${topAccentStyles[variant]} ${className}`}
+      className={`rounded-md border border-border bg-card p-5 flex flex-col gap-2 ${topAccentStyles[variant]} ${className}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="stat-label">{label}</p>
-        <Icon
-          name={icon as Parameters<typeof Icon>[0]['name']}
-          size={16}
-          variant={iconVariant}
-          className={iconColorStyles[variant]}
-        />
-      </div>
-      <div>
-        <p className="text-hero-metric font-tabular text-foreground">{value}</p>
-        {subtext && <p className="text-xs text-muted-foreground mt-1">{subtext}</p>}
-      </div>
-      {trend && (
-        <div className="flex items-center gap-1.5 pt-1 border-t border-border/60">
-          <Icon
-            name={
-              trend.direction === 'up' ? 'ArrowUpIcon' : trend.direction === 'down' ? 'ArrowDownIcon' : 'MinusIcon'
-            }
-            size={12}
-            variant="solid"
-            className={
-              trend.direction === 'neutral'
-                ? 'text-muted-foreground'
-                : trend.positive
-                ? trend.direction === 'up'
-                  ? 'text-jungle'
-                  : 'text-scarlet'
-                : trend.direction === 'up'
-                ? 'text-scarlet'
-                : 'text-jungle'
-            }
-          />
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+      <div className="flex items-baseline justify-between gap-2">
+        <p
+          className={`text-2xl sm:text-3xl font-extrabold tracking-tight font-tabular ${
+            variant === 'critical' ? 'text-scarlet' : 'text-foreground'
+          }`}
+        >
+          {value}
+        </p>
+        {trend && (
           <span
-            className={`text-xs font-semibold ${
+            className={`text-[11px] font-semibold ${
               trend.direction === 'neutral'
                 ? 'text-muted-foreground'
                 : trend.positive
-                ? trend.direction === 'up'
-                  ? 'text-jungle'
-                  : 'text-scarlet'
-                : trend.direction === 'up'
-                ? 'text-scarlet'
-                : 'text-jungle'
+                ? 'text-navy dark:text-white/80'
+                : 'text-scarlet'
             }`}
           >
             {trend.value}
           </span>
-        </div>
-      )}
+        )}
+      </div>
+      {subtext && <p className="text-xs text-muted-foreground">{subtext}</p>}
     </div>
   );
 }
