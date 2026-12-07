@@ -20,6 +20,7 @@ export default function IntegrationsPage() {
   const [testingWebhook, setTestingWebhook] = useState(false);
   const [fhirModalOpen, setFhirModalOpen] = useState(false);
   const [fhirPayload, setFhirPayload] = useState<any>(null);
+  const [fhirStatus, setFhirStatus] = useState<number | null>(null);
   const [loadingFhir, setLoadingFhir] = useState(false);
 
   const fetchFacilities = async () => {
@@ -64,12 +65,15 @@ export default function IntegrationsPage() {
 
   const handleInspectFHIR = async () => {
     setLoadingFhir(true);
+    setFhirStatus(null);
     setFhirModalOpen(true);
     try {
-      const res = await fetch('/api/interoperability/fhir?referralId=1');
+      const res = await fetch('/api/interoperability/fhir');
+      setFhirStatus(res.status);
       const data = await res.json();
       setFhirPayload(data);
     } catch (e) {
+      setFhirStatus(500);
       toast.error('Failed to load FHIR bundle');
     } finally {
       setLoadingFhir(false);
@@ -231,9 +235,19 @@ export default function IntegrationsPage() {
         size="lg"
       >
         <div className="space-y-4 text-xs">
-          <div className="flex items-center justify-between bg-muted/40 p-2.5 rounded-xl border border-border">
-            <span className="font-mono text-[11px] text-muted-foreground">GET /api/interoperability/fhir?referralId=1</span>
-            <span className="px-2 py-0.5 bg-primary/20 text-primary font-bold rounded text-[10px]">200 OK · application/fhir+json</span>
+          <div className="flex items-center justify-between bg-secondary p-2.5 rounded-md border border-border">
+            <span className="font-mono text-[11px] text-muted-foreground">GET /api/interoperability/fhir</span>
+            <span
+              className={`px-2 py-0.5 font-bold rounded text-[10px] ${
+                fhirStatus === 200
+                  ? 'bg-navy-soft text-navy'
+                  : fhirStatus
+                  ? 'bg-crimson-soft text-scarlet'
+                  : 'bg-muted text-muted-foreground'
+              }`}
+            >
+              {fhirStatus ? `${fhirStatus} ${fhirStatus === 200 ? 'OK · application/fhir+json' : 'Error'}` : 'Loading…'}
+            </span>
           </div>
           <div className="bg-slate-950 p-4 rounded-xl border border-border max-h-[50vh] overflow-y-auto font-mono text-[11px] text-emerald-400 scrollbar-thin">
             {loadingFhir ? <p className="text-slate-400">Loading FHIR payload...</p> : <pre>{JSON.stringify(fhirPayload, null, 2)}</pre>}
