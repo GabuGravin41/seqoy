@@ -141,9 +141,6 @@ export default function LandingPage() {
             <a href="#trust" className="transition hover:text-black">
               Compliance
             </a>
-            <Link href="/v1" className="text-black/45 transition hover:text-black">
-              Compare v1
-            </Link>
           </nav>
 
           <div className="flex items-center gap-5">
@@ -470,7 +467,6 @@ export default function LandingPage() {
                 <ul className="mt-3 space-y-2 text-white/75">
                   <li><Link href="/integrations" className="hover:text-white">KenyaEMR / FHIR</Link></li>
                   <li><a href="#trust" className="hover:text-white">ODPC Compliance</a></li>
-                  <li><Link href="/v1" className="hover:text-white">Compare v1</Link></li>
                 </ul>
               </div>
               <div>

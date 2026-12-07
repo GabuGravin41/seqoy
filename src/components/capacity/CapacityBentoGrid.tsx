@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Icon from '@/components/ui/AppIcon';
+import React, { useState, useEffect, useCallback } from 'react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import Modal from '@/components/ui/Modal';
 import { toast } from 'sonner';
@@ -19,207 +18,163 @@ interface Hospital {
   hduAvailable: number;
   hduTotal: number;
   theatreStatus: 'READY' | 'OCCUPIED' | 'MAINTENANCE';
-  theatreTeams: number;
-  emergencySpecialists: number;
-  readinessScore: number;
-  lastUpdated: string;
+  lastUpdatedLabel: string;
+  freshnessStatus: 'FRESH' | 'AGING' | 'STALE';
   overallStatus: 'AVAILABLE' | 'LIMITED' | 'FULL' | 'OFFLINE';
   oNegativeUnits: number;
   acceptingReferrals: boolean;
-  syncMode?: 'EHR_WEBHOOK' | 'MANUAL';
 }
 
-const defaultHospitals: Hospital[] = [
-  {
-    id: 'hosp-001',
-    facilityId: 3,
-    name: 'Kenyatta National Hospital',
-    shortName: 'KNH',
-    tier: 'National',
-    distance: '4.2 km',
-    icuAvailable: 0,
-    icuTotal: 24,
-    hduAvailable: 2,
-    hduTotal: 18,
-    theatreStatus: 'OCCUPIED',
-    theatreTeams: 0,
-    emergencySpecialists: 1,
-    readinessScore: 12,
-    lastUpdated: '2 min ago',
-    overallStatus: 'FULL',
-    oNegativeUnits: 0,
-    acceptingReferrals: false,
-  },
-  {
-    id: 'hosp-002',
-    facilityId: 2,
-    name: 'Pumwani Maternity Hospital',
-    shortName: 'Pumwani',
-    tier: 'County',
-    distance: '6.8 km',
-    icuAvailable: 4,
-    icuTotal: 12,
-    hduAvailable: 6,
-    hduTotal: 14,
-    theatreStatus: 'READY',
-    theatreTeams: 2,
-    emergencySpecialists: 3,
-    readinessScore: 78,
-    lastUpdated: '1 min ago',
-    overallStatus: 'AVAILABLE',
-    oNegativeUnits: 8,
-    acceptingReferrals: true,
-  },
-  {
-    id: 'hosp-003',
-    facilityId: 6,
-    name: 'Mama Lucy Kibaki Hospital',
-    shortName: 'Mama Lucy',
-    tier: 'County',
-    distance: '11.4 km',
-    icuAvailable: 2,
-    icuTotal: 10,
-    hduAvailable: 3,
-    hduTotal: 10,
-    theatreStatus: 'READY',
-    theatreTeams: 1,
-    emergencySpecialists: 2,
-    readinessScore: 54,
-    lastUpdated: '4 min ago',
-    overallStatus: 'LIMITED',
-    oNegativeUnits: 1,
-    acceptingReferrals: true,
-  },
-  {
-    id: 'hosp-004',
-    facilityId: 4,
-    name: 'Kiambu County Referral Hospital',
-    shortName: 'Kiambu Level 5',
-    tier: 'County',
-    distance: '14.2 km',
-    icuAvailable: 5,
-    icuTotal: 8,
-    hduAvailable: 6,
-    hduTotal: 8,
-    theatreStatus: 'READY',
-    theatreTeams: 3,
-    emergencySpecialists: 4,
-    readinessScore: 91,
-    lastUpdated: '3 min ago',
-    overallStatus: 'AVAILABLE',
-    oNegativeUnits: 6,
-    acceptingReferrals: true,
-  },
-  {
-    id: 'hosp-005',
-    facilityId: 5,
-    name: 'Mbagathi County Hospital',
-    shortName: 'Mbagathi',
-    tier: 'County',
-    distance: '9.1 km',
-    icuAvailable: 1,
-    icuTotal: 6,
-    hduAvailable: 2,
-    hduTotal: 6,
-    theatreStatus: 'READY',
-    theatreTeams: 1,
-    emergencySpecialists: 2,
-    readinessScore: 62,
-    lastUpdated: '6 min ago',
-    overallStatus: 'LIMITED',
-    oNegativeUnits: 2,
-    acceptingReferrals: true,
-  },
-];
+interface EnrolledPatient {
+  id: number;
+  fullName: string;
+  gestationalWeeks: number;
+  bloodType: string;
+}
+
+function formatRelativeTime(iso?: string): string {
+  if (!iso) return 'Unknown';
+  const diffMin = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHrs = Math.round(diffMin / 60);
+  if (diffHrs < 24) return `${diffHrs}h ago`;
+  return `${Math.round(diffHrs / 24)}d ago`;
+}
 
 export default function CapacityBentoGrid() {
   const currentUser = useCurrentUser();
-  const [hospitals, setHospitals] = useState<Hospital[]>(defaultHospitals);
+  const [hospitals, setHospitals] = useState<Hospital[]>([]);
+  const [patients, setPatients] = useState<EnrolledPatient[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [dispatchModal, setDispatchModal] = useState<Hospital | null>(null);
   const [dispatching, setDispatching] = useState(false);
-  const [patientName, setPatientName] = useState('Wanjiku Muthoni');
-  const [referralReason, setReferralReason] = useState('preeclampsia');
+  const [selectedPatientId, setSelectedPatientId] = useState<string>('');
+  const [referralReason, setReferralReason] = useState('SEVERE_PREECLAMPSIA');
 
-  const handleAdjustBed = (hospitalId: string, delta: number) => {
-    setHospitals((prev) =>
-      prev.map((h) => {
-        if (h.id === hospitalId) {
-          const newAvail = Math.max(0, Math.min(h.icuTotal, h.icuAvailable + delta));
-          const isFull = newAvail === 0;
-          const isLimited = newAvail <= 2;
-          return {
-            ...h,
-            icuAvailable: newAvail,
-            overallStatus: isFull ? 'FULL' : isLimited ? 'LIMITED' : 'AVAILABLE',
-            acceptingReferrals: !isFull,
-            readinessScore: isFull ? 12 : Math.min(95, 40 + newAvail * 10 + h.oNegativeUnits * 3),
-          };
-        }
-        return h;
-      })
-    );
-    toast.success('ICU bed count updated');
-  };
-
-  const fetchLiveGrid = async () => {
+  const fetchLiveGrid = useCallback(async () => {
     try {
       const res = await fetch('/api/hospitals/capacity?referringClinicId=1');
-      if (res.ok) {
-        const data = await res.json();
-        if (data.capacities?.length) {
-          const mapped: Hospital[] = data.capacities.map((c: any) => {
-            const isFull = c.icuBedsAvailable === 0;
-            const isLimited = c.icuBedsAvailable <= 2;
-            const oNeg = c.bloodStock?.['O-'] || 0;
-            const readiness = isFull ? 12 : Math.min(95, 40 + c.icuBedsAvailable * 10 + oNeg * 3);
+      if (!res.ok) throw new Error('Failed to load hospital capacity');
+      const data = await res.json();
+      const mapped: Hospital[] = (data.capacities ?? []).map((c: any) => {
+        const theatreReady = c.theatreReadinessStatus === 'READY' && (c.operatingTheatresAvailable ?? 0) > 0;
+        const isFull = c.icuBedsAvailable === 0 || !theatreReady;
+        const isLimited = !isFull && (c.icuBedsAvailable <= 2 || (c.bloodStock?.['O-'] ?? 0) <= 1);
+        const oNeg = c.bloodStock?.['O-'] ?? 0;
 
-            return {
-              id: `hosp-${c.facilityId}`,
-              facilityId: c.facilityId,
-              name: c.facilityName,
-              shortName: c.facilityName.split(' ')[0],
-              tier: c.facilityTier?.includes('NATIONAL') ? 'National' : 'County',
-              distance: `${c.distanceKm || 5} km`,
-              icuAvailable: c.icuBedsAvailable,
-              icuTotal: c.icuBedsTotal,
-              hduAvailable: c.hduBedsAvailable,
-              hduTotal: c.hduBedsTotal,
-              theatreStatus: c.theatreReadinessStatus === 'READY' ? 'READY' : 'OCCUPIED',
-              theatreTeams: c.operatingTheatresAvailable,
-              emergencySpecialists: c.obstetricianOnDuty ? 3 : 0,
-              readinessScore: readiness,
-              lastUpdated: 'Just now',
-              overallStatus: isFull ? 'FULL' : isLimited ? 'LIMITED' : 'AVAILABLE',
-              oNegativeUnits: oNeg,
-              acceptingReferrals: !isFull,
-              syncMode: c.syncMode,
-            };
-          });
-          setHospitals(mapped);
-        }
-      }
+        return {
+          id: `hosp-${c.facilityId}`,
+          facilityId: c.facilityId,
+          name: c.facilityName,
+          shortName: c.facilityName.split(' ').slice(0, 2).join(' '),
+          tier: c.facilityTier?.includes('NATIONAL') ? 'National' : 'County',
+          distance: c.distanceKm ? `${c.distanceKm} km` : 'Local',
+          icuAvailable: c.icuBedsAvailable,
+          icuTotal: c.icuBedsTotal,
+          hduAvailable: c.hduBedsAvailable,
+          hduTotal: c.hduBedsTotal,
+          theatreStatus: c.theatreReadinessStatus === 'READY' ? 'READY' : 'OCCUPIED',
+          lastUpdatedLabel: formatRelativeTime(c.lastUpdated),
+          freshnessStatus: c.freshnessStatus ?? 'FRESH',
+          overallStatus: isFull ? 'FULL' : isLimited ? 'LIMITED' : 'AVAILABLE',
+          oNegativeUnits: oNeg,
+          acceptingReferrals: !isFull,
+        };
+      });
+      setHospitals(mapped);
     } catch (e) {
-      console.warn('Using local capacity state', e);
+      console.error('Failed to fetch live hospital capacity:', e);
+      toast.error('Could not load live hospital capacity');
+    } finally {
+      setLoading(false);
     }
-  };
+  }, []);
+
+  const fetchPatients = useCallback(async () => {
+    try {
+      const res = await fetch('/api/patients');
+      if (!res.ok) return;
+      const data = await res.json();
+      const list: EnrolledPatient[] = data.patients ?? [];
+      setPatients(list);
+      if (list.length > 0 && !selectedPatientId) {
+        setSelectedPatientId(String(list[0].id));
+      }
+    } catch {
+      // Non-blocking if user role lacks patient list access
+    }
+  }, [selectedPatientId]);
 
   useEffect(() => {
     fetchLiveGrid();
-  }, []);
+    fetchPatients();
+  }, [fetchLiveGrid, fetchPatients]);
+
+  const handleAdjustBed = async (hospital: Hospital, delta: number) => {
+    const newAvail = Math.max(0, Math.min(hospital.icuTotal, hospital.icuAvailable + delta));
+    if (newAvail === hospital.icuAvailable) return;
+
+    const previous = hospitals;
+    setUpdatingId(hospital.facilityId);
+    // Optimistic update
+    setHospitals((prev) =>
+      prev.map((h) => {
+        if (h.facilityId !== hospital.facilityId) return h;
+        const isFull = newAvail === 0 || h.theatreStatus !== 'READY';
+        const isLimited = !isFull && newAvail <= 2;
+        return {
+          ...h,
+          icuAvailable: newAvail,
+          overallStatus: isFull ? 'FULL' : isLimited ? 'LIMITED' : 'AVAILABLE',
+          acceptingReferrals: !isFull,
+          lastUpdatedLabel: 'Just now',
+          freshnessStatus: 'FRESH',
+        };
+      })
+    );
+
+    try {
+      const res = await fetch('/api/hospitals/capacity', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          facilityId: hospital.facilityId,
+          icuBedsAvailable: newAvail,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to save ICU bed count');
+      }
+      toast.success(`${hospital.shortName}: ICU beds saved (${newAvail}/${hospital.icuTotal})`);
+    } catch (e: any) {
+      setHospitals(previous);
+      toast.error(e.message || 'Could not update ICU beds');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const handleDispatch = async () => {
     if (!dispatchModal) return;
-    setDispatching(true);
+    const patientId = Number(selectedPatientId);
+    if (!patientId) {
+      toast.error('Enrol a patient first before creating a referral');
+      return;
+    }
 
+    setDispatching(true);
     try {
       const res = await fetch('/api/referrals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          patientId: 1,
+          patientId,
           referringFacilityId: 1,
           receivingFacilityId: dispatchModal.facilityId,
-          clinicalIndication: referralReason.toUpperCase(),
+          clinicalIndication: referralReason,
           urgencyLevel: 'CRITICAL_STAT',
           icuBedReserved: true,
           theatreReserved: true,
@@ -236,7 +191,7 @@ export default function CapacityBentoGrid() {
         return;
       }
 
-      toast.success(`Referral sent to ${dispatchModal.name}`);
+      toast.success(`Referral ${data.referral?.referralCode ?? ''} sent to ${dispatchModal.name}`);
       fetchLiveGrid();
     } catch {
       setDispatching(false);
@@ -244,11 +199,33 @@ export default function CapacityBentoGrid() {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-44 rounded-md border border-border bg-secondary/40 animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+
+  if (hospitals.length === 0) {
+    return (
+      <div className="rounded-md border border-border bg-card p-8 text-center">
+        <p className="text-sm font-bold text-foreground">No referral hospitals found</p>
+        <p className="text-xs text-muted-foreground mt-1">
+          Seed or register facilities in PostgreSQL to start tracking live capacity.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {hospitals.map((h) => {
           const isUnavailable = !h.acceptingReferrals;
+          const isBusy = updatingId === h.facilityId;
           return (
             <div
               key={h.id}
@@ -315,32 +292,37 @@ export default function CapacityBentoGrid() {
                         : 'text-navy dark:text-white'
                     }`}
                   >
-                    {h.oNegativeUnits === 0 ? '0' : h.oNegativeUnits}
+                    {h.oNegativeUnits}
                     <span className="text-xs font-medium text-muted-foreground"> units</span>
                   </p>
                 </div>
               </div>
 
-              {/* Quiet Footer Row: HDU + Timestamp + Single Action */}
+              {/* Quiet Footer Row: HDU + Freshness + Single Action */}
               <div className="flex items-center justify-between gap-3 pt-4 border-t border-border">
-                <span className="text-xs text-muted-foreground">
-                  HDU {h.hduAvailable}/{h.hduTotal} · {h.lastUpdated}
+                <span
+                  className={`text-xs ${
+                    h.freshnessStatus === 'STALE' ? 'font-semibold text-scarlet' : 'text-muted-foreground'
+                  }`}
+                >
+                  HDU {h.hduAvailable}/{h.hduTotal} ·{' '}
+                  {h.freshnessStatus === 'STALE' ? `Stale (${h.lastUpdatedLabel})` : h.lastUpdatedLabel}
                 </span>
 
                 {currentUser.permissions.canUpdateCapacity ? (
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-muted-foreground mr-1">ICU</span>
                     <button
-                      onClick={() => handleAdjustBed(h.id, -1)}
-                      disabled={h.icuAvailable <= 0}
+                      onClick={() => handleAdjustBed(h, -1)}
+                      disabled={isBusy || h.icuAvailable <= 0}
                       className="w-7 h-7 rounded-md border border-border bg-background hover:border-navy text-xs font-bold text-foreground disabled:opacity-30 transition-colors"
                       title="Mark 1 ICU bed occupied"
                     >
                       −
                     </button>
                     <button
-                      onClick={() => handleAdjustBed(h.id, 1)}
-                      disabled={h.icuAvailable >= h.icuTotal}
+                      onClick={() => handleAdjustBed(h, 1)}
+                      disabled={isBusy || h.icuAvailable >= h.icuTotal}
                       className="w-7 h-7 rounded-md border border-navy/25 bg-navy-soft hover:bg-navy hover:text-white text-xs font-bold text-navy disabled:opacity-30 transition-colors"
                       title="Mark 1 ICU bed available"
                     >
@@ -407,13 +389,24 @@ export default function CapacityBentoGrid() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground">Patient Name</label>
-              <input
-                className="input-field text-sm"
-                value={patientName}
-                onChange={(e) => setPatientName(e.target.value)}
-                placeholder="e.g. Wanjiku Muthoni"
-              />
+              <label className="text-xs font-bold text-foreground">Enrolled Patient</label>
+              {patients.length > 0 ? (
+                <select
+                  className="input-field text-sm"
+                  value={selectedPatientId}
+                  onChange={(e) => setSelectedPatientId(e.target.value)}
+                >
+                  {patients.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.fullName} ({p.gestationalWeeks} wks · {p.bloodType})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-xs text-scarlet">
+                  No enrolled patients yet — enrol a mother under Mothers first.
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -423,11 +416,11 @@ export default function CapacityBentoGrid() {
                 value={referralReason}
                 onChange={(e) => setReferralReason(e.target.value)}
               >
-                <option value="pph">Postpartum Hemorrhage (PPH)</option>
-                <option value="preeclampsia">Severe Preeclampsia</option>
-                <option value="eclampsia">Eclampsia</option>
-                <option value="sepsis">Maternal Sepsis</option>
-                <option value="obstructed">Obstructed Labour</option>
+                <option value="PPH">Postpartum Hemorrhage (PPH)</option>
+                <option value="SEVERE_PREECLAMPSIA">Severe Preeclampsia</option>
+                <option value="ECLAMPSIA">Eclampsia</option>
+                <option value="SEPSIS">Maternal Sepsis</option>
+                <option value="OBSTRUCTED_LABOR">Obstructed Labour</option>
               </select>
             </div>
 
@@ -435,7 +428,11 @@ export default function CapacityBentoGrid() {
               <button onClick={() => setDispatchModal(null)} className="btn-secondary flex-1 text-xs">
                 Cancel
               </button>
-              <button onClick={handleDispatch} disabled={dispatching} className="btn-primary flex-1 text-xs">
+              <button
+                onClick={handleDispatch}
+                disabled={dispatching || patients.length === 0}
+                className="btn-primary flex-1 text-xs"
+              >
                 {dispatching ? 'Sending…' : 'Send Referral'}
               </button>
             </div>

@@ -1,26 +1,73 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Icon from '@/components/ui/AppIcon';
 
-const alerts = [
-  {
-    id: 'alert-001',
-    facility: 'KNH',
-    summary: 'ICU full (0 beds)',
-    detail: 'Redirect emergency obstetric referrals to Pumwani or Kiambu Level 5.',
-  },
-  {
-    id: 'alert-002',
-    facility: 'Mama Lucy',
-    summary: 'O- blood low (1 unit)',
-    detail: 'Confirm cross-match or route acute hemorrhage to Pumwani (8 units) or Kiambu (6 units).',
-  },
-];
+interface LiveAlert {
+  id: string;
+  facility: string;
+  summary: string;
+  detail: string;
+}
 
 export default function CriticalAlertBanner() {
+  const [alerts, setAlerts] = useState<LiveAlert[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/hospitals/capacity?referringClinicId=1')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.capacities) return;
+        const computed: LiveAlert[] = [];
+        for (const c of data.capacities) {
+          const shortName = String(c.facilityName || `Hospital #${c.facilityId}`)
+            .split(' ')
+            .slice(0, 2)
+            .join(' ');
+          if (c.icuBedsAvailable === 0) {
+            computed.push({
+              id: `icu-${c.facilityId}`,
+              facility: shortName,
+              summary: 'ICU full (0 beds)',
+              detail: `${c.facilityName} has 0 ICU beds available — divert routine obstetric referrals.`,
+            });
+          }
+          if (c.theatreReadinessStatus && c.theatreReadinessStatus !== 'READY') {
+            computed.push({
+              id: `or-${c.facilityId}`,
+              facility: shortName,
+              summary: `Theatre ${String(c.theatreReadinessStatus).toLowerCase().replace(/_/g, ' ')}`,
+              detail: `${c.facilityName} operating theatre is not ready — verify before surgical referral.`,
+            });
+          }
+          if ((c.bloodStock?.['O-'] ?? 0) <= 1) {
+            computed.push({
+              id: `oneg-${c.facilityId}`,
+              facility: shortName,
+              summary: `O- blood low (${c.bloodStock?.['O-'] ?? 0} units)`,
+              detail: `${c.facilityName} has ${c.bloodStock?.['O-'] ?? 0} O-negative units on record.`,
+            });
+          }
+          if (c.freshnessStatus === 'STALE') {
+            computed.push({
+              id: `stale-${c.facilityId}`,
+              facility: shortName,
+              summary: `Capacity stale (${c.dataAgeHours}h)`,
+              detail: `${c.facilityName} has not updated capacity in ${c.dataAgeHours} hours — confirm by phone.`,
+            });
+          }
+        }
+        setAlerts(computed);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (dismissed || alerts.length === 0) return null;
 
@@ -30,9 +77,15 @@ export default function CriticalAlertBanner() {
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-2 h-2 rounded-full bg-scarlet shrink-0" />
           <p className="text-foreground truncate">
-            <span className="font-bold text-scarlet">{alerts.length} alerts:</span>{' '}
+            <span className="font-bold text-scarlet">
+              {alerts.length} {alerts.length === 1 ? 'alert' : 'alerts'}:
+            </span>{' '}
             <span className="text-foreground/80">
-              {alerts.map((a) => `${a.facility} — ${a.summary}`).join('  ·  ')}
+              {alerts
+                .slice(0, 3)
+                .map((a) => `${a.facility} — ${a.summary}`)
+                .join('  ·  ')}
+              {alerts.length > 3 ? `  ·  +${alerts.length - 3} more` : ''}
             </span>
           </p>
         </div>

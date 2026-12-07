@@ -207,12 +207,13 @@ export const mpdsrAuditLogs = pgTable("mpdsr_audit_logs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Application-level identity: Clerk owns authentication (password, sessions, MFA);
-// this table maps a Clerk user id to the SEQOY-specific role/facility used for RBAC.
+// Application-level identity & per-user clinical staff accounts.
 export const userProfiles = pgTable("user_profiles", {
-  id: varchar("id", { length: 191 }).primaryKey(), // Clerk user id (e.g. "user_...")
+  id: varchar("id", { length: 191 }).primaryKey(),
   email: varchar("email", { length: 255 }).notNull(),
   fullName: varchar("full_name", { length: 255 }).notNull(),
+  passwordHash: text("password_hash"),
+  isActive: boolean("is_active").default(true).notNull(),
   role: varchar("role", { length: 30 }).default("CLINIC_NURSE").notNull(),
   // CLINIC_NURSE, BED_MANAGER, BLOOD_BANK_OFFICER, COUNTY_DIRECTOR, COMMUNITY_PROMOTER, SYSTEM_ADMIN
   facilityId: integer("facility_id").references(() => facilities.id),

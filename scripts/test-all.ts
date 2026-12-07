@@ -8,6 +8,7 @@ import { initialFacilities, initialCapacities, initialMPDSRLogs } from "../src/d
 import { hasPermission } from "../src/lib/rbac/permissions";
 import { toPatientInitials, redactPiiForExternalLlm, hasActiveOutreachConsent } from "../src/lib/security/privacy";
 import { KenyaEMRConnector } from "../src/lib/interoperability/kenyaemr_connector";
+import { hashPassword, verifyPassword } from "../src/lib/auth/password";
 
 let testsPassed = 0;
 let testsFailed = 0;
@@ -252,6 +253,14 @@ const unconfiguredEmr = new KenyaEMRConnector({ baseUrl: "", username: "", passw
 assert(
   !unconfiguredEmr.isConfigured(),
   "KenyaEMRConnector refuses to activate without explicit credentials (no default admin/Admin123)"
+);
+
+const pwHash = hashPassword("KijabeMidwife2026!");
+assert(
+  pwHash.startsWith("scrypt$") &&
+    verifyPassword("KijabeMidwife2026!", pwHash) === true &&
+    verifyPassword("WrongPassword!", pwHash) === false,
+  "Per-user salted scrypt password hashing verifies valid passwords and rejects wrong ones"
 );
 
 triggerOutboundTriageCall({
