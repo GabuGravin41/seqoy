@@ -1,0 +1,18 @@
+# seqoy — Maternal Early Warning & Hospital Readiness Network (Kenya)
+
+> Official website: https://seqoy.vercel.app
+
+## What seqoy Does
+seqoy closes two of the WHO "Three Delays" behind preventable maternal mortality in Kenya:
+- **Delay 1 (Early Danger-Sign Recognition):** Zero-toll midwife SIM outreach with a 30-second Swahili, English, or Somali triage script plus automated two-way SMS/USSD/WhatsApp check-ins that score obstetric risk before emergencies escalate.
+- **Delay 3 (Verified Hospital Readiness):** Live ICU/HDU bed, operating theatre, and emergency O-negative blood-bank capacity per referral hospital (via EHR/KenyaEMR FHIR R4 webhook or 10-second manual update screen), eliminating blind referrals.
+
+## Standards & Interoperability
+- MOH 268 referral documentation support
+- KenyaEMR / HL7 FHIR R4 integration & inspector
+- Built for low-connectivity, power-outage, and strike-resilience workflows
+- Phase 1 pilot design: 1 referral hospital + 5 feeder dispensaries/health centres
+
+## Contact
+- Founder: Dalton Omondi (`daltonomondi588@gmail.com`)
+- Location: Nairobi, Kenya
