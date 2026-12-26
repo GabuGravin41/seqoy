@@ -92,20 +92,24 @@ export default function CapacityBentoGrid() {
     }
   }, []);
 
+  const canViewPatients =
+    currentUser.permissions.canViewAllPatients || currentUser.permissions.canViewAssignedOnly;
+
   const fetchPatients = useCallback(async () => {
+    if (!canViewPatients) return;
     try {
       const res = await fetch('/api/patients');
       if (!res.ok) return;
       const data = await res.json();
       const list: EnrolledPatient[] = data.patients ?? [];
       setPatients(list);
-      if (list.length > 0 && !selectedPatientId) {
-        setSelectedPatientId(String(list[0].id));
+      if (list.length > 0) {
+        setSelectedPatientId((prev) => prev || String(list[0].id));
       }
     } catch {
       // Non-blocking if user role lacks patient list access
     }
-  }, [selectedPatientId]);
+  }, [canViewPatients]);
 
   useEffect(() => {
     fetchLiveGrid();

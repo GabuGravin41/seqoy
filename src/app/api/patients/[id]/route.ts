@@ -4,14 +4,21 @@ import * as patientsRepo from "@/db/repository/patients";
 import * as checkinsRepo from "@/db/repository/checkins";
 import * as facilitiesRepo from "@/db/repository/facilities";
 import * as referralsRepo from "@/db/repository/referrals";
-import { requirePermission } from "@/lib/rbac/server";
+import { requireAnyPermission, requirePermission } from "@/lib/rbac/server";
 import { logAudit } from "@/lib/security/audit";
 
+function parsePositiveId(raw: string): number | null {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
-  const auth = await requirePermission("canViewAllPatients");
+  const auth = await requireAnyPermission(["canViewAllPatients", "canViewAssignedOnly"]);
   if (!auth.ok) return auth.response;
 
-  const patientId = Number(params.id);
+  const patientId = parsePositiveId(params.id);
+  if (!patientId) return NextResponse.json({ error: "Invalid patient ID" }, { status: 400 });
+
   const patient = await patientsRepo.getPatientById(patientId);
   if (!patient) return NextResponse.json({ error: "Patient not found" }, { status: 404 });
 
@@ -39,7 +46,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!auth.ok) return auth.response;
 
   try {
-    const patientId = Number(params.id);
+    const patientId = parsePositiveId(params.id);
+    if (!patientId) return NextResponse.json({ error: "Invalid patient ID" }, { status: 400 });
+
     const patch = scheduleSchema.parse(await req.json());
     const patient = await patientsRepo.updatePatientSchedule(patientId, patch);
     if (!patient) return NextResponse.json({ error: "Patient not found" }, { status: 404 });

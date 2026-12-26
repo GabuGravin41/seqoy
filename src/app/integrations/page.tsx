@@ -84,8 +84,8 @@ export default function IntegrationsPage() {
 
   return (
     <AppLayout>
-      <div className="px-6 lg:px-8 py-6 max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-7xl mx-auto space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
           <div>
             <h1 className="text-xl font-bold text-foreground tracking-tight">Facility Readiness Integration</h1>
             <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
@@ -94,28 +94,28 @@ export default function IntegrationsPage() {
               SEQOY. Both are shown honestly per facility; nothing here claims a live vendor connection that doesn't exist.
             </p>
           </div>
-          <button onClick={handleInspectFHIR} className="btn-secondary text-xs">
+          <button onClick={handleInspectFHIR} className="btn-secondary text-xs self-start md:self-auto shrink-0">
             <Icon name="CodeBracketIcon" size={14} variant="outline" className="text-primary" />
             Inspect HL7 FHIR Bundle
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-card border border-border p-4 rounded-xl card-glow-primary space-y-1.5">
+          <div className="bg-card border border-border p-4 rounded-md space-y-1.5">
             <h3 className="text-xs font-bold text-foreground">EHR Webhook (Zero Re-typing)</h3>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               A hospital's EHR/HIMS calls <code className="font-mono">/api/interoperability/webhooks</code> on every
               admission/discharge — no one re-types anything.
             </p>
           </div>
-          <div className="bg-card border border-border p-4 rounded-xl card-glow-primary space-y-1.5">
+          <div className="bg-card border border-border p-4 rounded-md space-y-1.5">
             <h3 className="text-xs font-bold text-foreground">Manual Update Fallback</h3>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               Facilities without EHR integration use the Capacity page's bed manager screen — a 10-second update, not
               a new system to learn.
             </p>
           </div>
-          <div className="bg-card border border-border p-4 rounded-xl card-glow-primary space-y-1.5">
+          <div className="bg-card border border-border p-4 rounded-md space-y-1.5">
             <h3 className="text-xs font-bold text-foreground">HL7 FHIR R4 Shapes</h3>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               Referral data is transformed into standard Patient/Observation/ServiceRequest resources for any EHR that
@@ -125,7 +125,7 @@ export default function IntegrationsPage() {
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="section-header text-sm">Facility Sync Status</h2>
             <span className="text-xs text-muted-foreground">
               {webhookConnected} of {facilities.length} facilities on live EHR webhook
@@ -137,18 +137,18 @@ export default function IntegrationsPage() {
               <p className="text-xs text-muted-foreground col-span-3 text-center py-8">No referral facilities configured yet.</p>
             )}
             {facilities.map((f) => (
-              <div key={f.facilityId} className="bg-card border border-border rounded-xl p-5 card-glow-primary flex flex-col justify-between gap-4">
+              <div key={f.facilityId} className="bg-card border border-border rounded-md p-5 flex flex-col justify-between gap-4">
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <h3 className="text-sm font-bold text-foreground">{f.facilityName}</h3>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 shrink-0 ${
                         f.syncMode === 'EHR_WEBHOOK'
-                          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                          : 'bg-muted text-muted-foreground border-border'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30'
+                          : 'bg-secondary text-muted-foreground border-border'
                       }`}
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full ${f.syncMode === 'EHR_WEBHOOK' ? 'bg-emerald-400 animate-pulse' : 'bg-muted-foreground'}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full ${f.syncMode === 'EHR_WEBHOOK' ? 'bg-emerald-600 dark:bg-emerald-400 animate-pulse' : 'bg-muted-foreground'}`} />
                       {f.syncMode === 'EHR_WEBHOOK' ? 'EHR Webhook' : 'Manual Update'}
                     </span>
                   </div>
@@ -172,9 +172,9 @@ export default function IntegrationsPage() {
         </div>
 
         {/* Kenya Health Architecture & Strike Contingency */}
-        <div className="bg-card border border-border rounded-xl p-6 card-glow-primary space-y-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold">
+        <div className="bg-card border border-border rounded-md p-6 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-md bg-navy-soft text-navy border border-navy-border dark:bg-white/10 dark:text-white dark:border-border flex items-center justify-center font-bold shrink-0">
               <Icon name="ShieldCheckIcon" size={18} variant="outline" />
             </div>
             <div>
@@ -188,7 +188,7 @@ export default function IntegrationsPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-            <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-2">
+            <div className="p-4 rounded-md bg-secondary border border-border space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                 <Icon name="ArrowPathRoundedSquareIcon" size={16} variant="outline" className="text-primary" />
                 KenyaEMR / OpenMRS REST Sync
@@ -200,9 +200,9 @@ export default function IntegrationsPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-2">
+            <div className="p-4 rounded-md bg-secondary border border-border space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <Icon name="BuildingOffice2Icon" size={16} variant="outline" className="text-emerald-400" />
+                <Icon name="BuildingOffice2Icon" size={16} variant="outline" className="text-emerald-700 dark:text-emerald-400" />
                 Strike-Resilient Referral Corridors
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -212,9 +212,9 @@ export default function IntegrationsPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-2">
+            <div className="p-4 rounded-md bg-secondary border border-border space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <Icon name="DocumentTextIcon" size={16} variant="outline" className="text-amber-400" />
+                <Icon name="DocumentTextIcon" size={16} variant="outline" className="text-amber-700 dark:text-amber-400" />
                 Physical MOH 268 Referral Slips
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">

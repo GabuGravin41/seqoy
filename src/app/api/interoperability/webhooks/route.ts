@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { handleHIMSAdmissionWebhook } from "@/lib/interoperability/adapters";
-import { verifySharedSecretOrSession } from "@/lib/security/webhookAuth";
+import { verifySharedSecret } from "@/lib/security/webhookAuth";
+import { requirePermission } from "@/lib/rbac/server";
 
 const payloadSchema = z.object({
-  facilityId: z.coerce.number().int(),
+  facilityId: z.coerce.number().int().positive(),
   eventType: z.enum(["PATIENT_ADMITTED", "PATIENT_DISCHARGED"]),
   wardType: z.enum(["ICU", "HDU", "MATERNITY"]),
 });
@@ -14,8 +15,12 @@ const payloadSchema = z.object({
  * so referring clinics see real bed counts without any human re-typing them.
  */
 export async function POST(request: NextRequest) {
-  if (!(await verifySharedSecretOrSession(request, "HIMS_WEBHOOK_SECRET"))) {
-    return NextResponse.json({ error: "Invalid webhook secret" }, { status: 401 });
+  const hasValidWebhookSecret =
+    Boolean(process.env.HIMS_WEBHOOK_SECRET) && verifySharedSecret(request, "HIMS_WEBHOOK_SECRET");
+
+  if (!hasValidWebhookSecret) {
+    const auth = await requirePermission("canUpdateCapacity");
+    if (!auth.ok) return auth.response;
   }
 
   try {

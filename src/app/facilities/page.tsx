@@ -46,7 +46,7 @@ export default function ReferralFacilitiesPage() {
 
   return (
     <AppLayout>
-      <div className="px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
           <div>
             <div className="flex items-center gap-2">
@@ -61,13 +61,13 @@ export default function ReferralFacilitiesPage() {
             </p>
           </div>
 
-          <div className="relative">
+          <div className="relative w-full md:w-auto">
             <input
               type="text"
               placeholder="Search referral hospital..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="input-field text-xs pl-8 w-60"
+              className="input-field text-xs pl-8 w-full sm:w-64"
             />
             <Icon name="MagnifyingGlassIcon" size={14} variant="outline" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           </div>
@@ -80,20 +80,20 @@ export default function ReferralFacilitiesPage() {
           {filteredHospitals.map((hospital) => {
             const isCritical = hospital.icuBedsAvailable === 0;
             return (
-              <div key={hospital.facilityId} className="bg-card border border-border rounded-2xl p-5 card-glow-primary flex flex-col justify-between space-y-4 hover:border-primary/40 transition">
+              <div key={hospital.facilityId} className="bg-card border border-border rounded-md p-5 flex flex-col justify-between space-y-4 hover:border-navy/35 transition">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-base font-bold text-foreground">{hospital.facilityName}</h3>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-navy-soft text-navy border border-navy-border dark:bg-white/10 dark:text-slate-200 dark:border-border">
                           {hospital.facilityTier?.replace(/_/g, ' ')}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             hospital.syncMode === 'EHR_WEBHOOK'
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                              : 'bg-muted text-muted-foreground border border-border'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30'
+                              : 'bg-secondary text-muted-foreground border border-border'
                           }`}
                           title={hospital.syncMode === 'EHR_WEBHOOK' ? "Synced automatically from this hospital's EHR" : 'Updated manually by hospital staff'}
                         >
@@ -106,46 +106,46 @@ export default function ReferralFacilitiesPage() {
                       </p>
                     </div>
 
-                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${isCritical ? 'bg-critical/10 text-critical border border-critical/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}`}>
+                    <span className={`px-2.5 py-1 rounded text-[11px] font-bold shrink-0 ${isCritical ? 'bg-crimson-soft text-scarlet border border-crimson-border dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30'}`}>
                       {isCritical ? 'ICU At Capacity' : 'Accepting Referrals'}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5 mt-4">
-                    <div className="p-3 bg-muted/40 rounded-xl border border-border">
+                    <div className="p-3 bg-secondary rounded-md border border-border">
                       <span className="stat-label text-[10px]">Maternal ICU</span>
-                      <p className="text-lg font-bold text-foreground mt-1">
-                        <span className={hospital.icuBedsAvailable === 0 ? 'text-critical' : 'text-emerald-400'}>{hospital.icuBedsAvailable}</span>
+                      <p className="text-lg font-bold text-foreground mt-1 font-tabular">
+                        <span className={hospital.icuBedsAvailable === 0 ? 'text-scarlet dark:text-red-400' : 'text-navy dark:text-white'}>{hospital.icuBedsAvailable}</span>
                         <span className="text-xs text-muted-foreground font-normal"> / {hospital.icuBedsTotal}</span>
                       </p>
                     </div>
-                    <div className="p-3 bg-muted/40 rounded-xl border border-border">
+                    <div className="p-3 bg-secondary rounded-md border border-border">
                       <span className="stat-label text-[10px]">Maternal HDU</span>
-                      <p className="text-lg font-bold text-foreground mt-1">
-                        <span className="text-emerald-400">{hospital.hduBedsAvailable}</span>
+                      <p className="text-lg font-bold text-foreground mt-1 font-tabular">
+                        <span className="text-navy dark:text-white">{hospital.hduBedsAvailable}</span>
                         <span className="text-xs text-muted-foreground font-normal"> / {hospital.hduBedsTotal}</span>
                       </p>
                     </div>
-                    <div className="p-3 bg-muted/40 rounded-xl border border-border">
+                    <div className="p-3 bg-secondary rounded-md border border-border">
                       <span className="stat-label text-[10px]">Theatres</span>
-                      <p className="text-lg font-bold text-foreground mt-1">
-                        <span className={hospital.operatingTheatresAvailable === 0 ? 'text-amber-400' : 'text-emerald-400'}>{hospital.operatingTheatresAvailable}</span>
+                      <p className="text-lg font-bold text-foreground mt-1 font-tabular">
+                        <span className={hospital.operatingTheatresAvailable === 0 ? 'text-amber-700 dark:text-amber-400' : 'text-navy dark:text-white'}>{hospital.operatingTheatresAvailable}</span>
                         <span className="text-xs text-muted-foreground font-normal"> / {hospital.operatingTheatresTotal}</span>
                       </p>
                     </div>
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-border space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-muted-foreground flex items-center gap-1.5">
-                        <Icon name="HeartIcon" size={14} variant="outline" className="text-rose-400" />
+                        <Icon name="HeartIcon" size={14} variant="outline" className="text-scarlet dark:text-red-400" />
                         Blood Bank O- Units:
                       </span>
                       <span className="font-semibold text-foreground">{hospital.bloodStock?.['O-'] || 0} Units Available</span>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-muted-foreground flex items-center gap-1.5">
-                        <Icon name="PhoneIcon" size={14} variant="outline" className="text-emerald-400" />
+                        <Icon name="PhoneIcon" size={14} variant="outline" className="text-navy dark:text-slate-300" />
                         Triage Desk Direct Line:
                       </span>
                       <span className="font-mono text-primary font-semibold">{hospital.emergencyPhone}</span>
@@ -153,7 +153,7 @@ export default function ReferralFacilitiesPage() {
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-border flex items-center justify-between">
+                <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
                   <span className="text-[11px] text-muted-foreground">
                     {hospital.syncMode === 'EHR_WEBHOOK' && hospital.lastWebhookSyncAt
                       ? `Last synced ${new Date(hospital.lastWebhookSyncAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
@@ -165,7 +165,7 @@ export default function ReferralFacilitiesPage() {
                         description: `Direct hotline ${hospital.emergencyPhone} connected.`,
                       });
                     }}
-                    className="btn-secondary text-xs py-1.5 px-3"
+                    className="btn-secondary text-xs py-1.5 px-3 shrink-0"
                   >
                     <Icon name="PhoneArrowUpRightIcon" size={13} variant="outline" />
                     Pre-Alert Triage

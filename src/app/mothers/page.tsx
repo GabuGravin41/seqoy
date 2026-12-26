@@ -111,7 +111,7 @@ export default function ExpectantMothersPage() {
 
   return (
     <AppLayout>
-      <div className="px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
           <div>
             <div className="flex items-center gap-2">
@@ -126,18 +126,18 @@ export default function ExpectantMothersPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="relative">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <div className="relative flex-1 sm:flex-initial">
               <input
                 type="text"
                 placeholder="Search mother by name or phone..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="input-field text-xs pl-8 w-64"
+                className="input-field text-xs pl-8 w-full sm:w-64"
               />
               <Icon name="MagnifyingGlassIcon" size={14} variant="outline" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             </div>
-            <button onClick={() => setIsEnrolModalOpen(true)} className="btn-primary text-xs flex items-center gap-2">
+            <button onClick={() => setIsEnrolModalOpen(true)} className="btn-primary text-xs flex items-center justify-center gap-2 shrink-0">
               <Icon name="UserPlusIcon" size={15} variant="outline" />
               Enrol Expectant Mother
             </button>
@@ -145,24 +145,24 @@ export default function ExpectantMothersPage() {
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-          <button onClick={() => setRiskFilter('ALL')} className={`px-3 py-1.5 rounded-xl font-semibold border transition ${riskFilter === 'ALL' ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted/40 text-muted-foreground border-border hover:text-foreground'}`}>
+          <button onClick={() => setRiskFilter('ALL')} className={`px-3 py-1.5 rounded-md font-semibold border transition whitespace-nowrap ${riskFilter === 'ALL' ? 'bg-navy text-white border-navy dark:bg-white dark:text-navy' : 'bg-secondary text-muted-foreground border-border hover:text-foreground'}`}>
             All Enrolled ({patients.length})
           </button>
-          <button onClick={() => setRiskFilter('CRITICAL_EMERGENCY')} className={`px-3 py-1.5 rounded-xl font-semibold border transition ${riskFilter === 'CRITICAL_EMERGENCY' ? 'bg-critical text-white border-critical' : 'bg-muted/40 text-critical border-border hover:bg-critical/10'}`}>
+          <button onClick={() => setRiskFilter('CRITICAL_EMERGENCY')} className={`px-3 py-1.5 rounded-md font-semibold border transition whitespace-nowrap ${riskFilter === 'CRITICAL_EMERGENCY' ? 'bg-scarlet text-white border-scarlet' : 'bg-secondary text-scarlet dark:text-red-400 border-border hover:bg-crimson-soft dark:hover:bg-red-500/15'}`}>
             Urgent Danger ({patients.filter((p) => p.currentRiskLevel === 'CRITICAL_EMERGENCY').length})
           </button>
-          <button onClick={() => setRiskFilter('ELEVATED_RISK')} className={`px-3 py-1.5 rounded-xl font-semibold border transition ${riskFilter === 'ELEVATED_RISK' ? 'bg-accent text-white border-accent' : 'bg-muted/40 text-accent border-border hover:bg-accent/10'}`}>
+          <button onClick={() => setRiskFilter('ELEVATED_RISK')} className={`px-3 py-1.5 rounded-md font-semibold border transition whitespace-nowrap ${riskFilter === 'ELEVATED_RISK' ? 'bg-amber-700 text-white border-amber-700' : 'bg-secondary text-amber-700 dark:text-amber-400 border-border hover:bg-amber-50 dark:hover:bg-amber-500/15'}`}>
             Elevated Risk ({patients.filter((p) => p.currentRiskLevel === 'ELEVATED_RISK').length})
           </button>
-          <button onClick={() => setRiskFilter('NORMAL')} className={`px-3 py-1.5 rounded-xl font-semibold border transition ${riskFilter === 'NORMAL' ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-muted/40 text-emerald-400 border-border hover:bg-emerald-500/10'}`}>
+          <button onClick={() => setRiskFilter('NORMAL')} className={`px-3 py-1.5 rounded-md font-semibold border transition whitespace-nowrap ${riskFilter === 'NORMAL' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-secondary text-emerald-700 dark:text-emerald-400 border-border hover:bg-emerald-50 dark:hover:bg-emerald-500/15'}`}>
             Stable ({patients.filter((p) => p.currentRiskLevel === 'NORMAL').length})
           </button>
         </div>
 
-        <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
+        <div className="bg-card border border-border rounded-md overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-muted/40 text-muted-foreground border-b border-border uppercase font-semibold text-[10px] tracking-wider">
+              <thead className="bg-secondary text-muted-foreground border-b border-border uppercase font-semibold text-[10px] tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Expectant Mother</th>
                   <th className="py-3 px-4">Contact</th>
@@ -180,7 +180,7 @@ export default function ExpectantMothersPage() {
                   </tr>
                 )}
                 {filteredPatients.map((patient) => (
-                  <tr key={patient.id} className="hover:bg-muted/20 transition">
+                  <tr key={patient.id} className="hover:bg-secondary/60 transition">
                     <td className="py-3 px-4">
                       <p className="font-bold text-foreground">{patient.fullName}</p>
                       <p className="text-[11px] text-muted-foreground">{patient.age} yrs · Gravida {patient.gravida || 1}</p>
@@ -197,7 +197,7 @@ export default function ExpectantMothersPage() {
                       Every {patient.checkinFrequencyDays}d · {DAY_NAMES[patient.preferredCheckinDayOfWeek]}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-foreground border border-border">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-secondary text-foreground border border-border">
                         {patient.contactChannel}
                       </span>
                     </td>
@@ -214,7 +214,7 @@ export default function ExpectantMothersPage() {
                               riskLevel: patient.currentRiskLevel,
                             })
                           }
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 transition inline-flex items-center gap-1.5 shadow-2xs"
+                          className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30 dark:hover:bg-emerald-500/25 transition inline-flex items-center gap-1.5"
                           title="Instant 30-sec manual call & triage (Zero airtime/Twilio cost)"
                         >
                           <Icon name="PhoneIcon" size={13} variant="solid" />
@@ -223,7 +223,7 @@ export default function ExpectantMothersPage() {
                         <Link
                           href={`/my-pregnancy/${patient.id}`}
                           target="_blank"
-                          className="px-2 py-1 rounded-lg text-xs font-semibold bg-teal-500/10 text-teal-400 hover:bg-teal-500/20 border border-teal-500/20 transition inline-flex items-center gap-1"
+                          className="px-2 py-1 rounded-md text-xs font-semibold bg-navy-soft text-navy hover:bg-navy hover:text-white border border-navy-border dark:bg-white/10 dark:text-slate-200 dark:border-border dark:hover:bg-white/20 transition inline-flex items-center gap-1"
                         >
                           <span>Mother Pass</span>
                           <Icon name="ArrowTopRightOnSquareIcon" size={12} variant="outline" />
@@ -239,7 +239,7 @@ export default function ExpectantMothersPage() {
 
         {isEnrolModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
-            <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-5 card-glow-primary max-h-[90vh] overflow-y-auto">
+            <div className="bg-card border border-border rounded-md w-full max-w-lg p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
                   <Icon name="UserPlusIcon" size={20} variant="outline" className="text-primary" />

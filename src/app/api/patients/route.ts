@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import * as patientsRepo from "@/db/repository/patients";
-import { requirePermission } from "@/lib/rbac/server";
+import { requireAnyPermission, requirePermission } from "@/lib/rbac/server";
 import { logAudit } from "@/lib/security/audit";
 
 export async function GET(req: NextRequest) {
-  const auth = await requirePermission("canViewAllPatients");
+  const auth = await requireAnyPermission(["canViewAllPatients", "canViewAssignedOnly"]);
   if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(req.url);

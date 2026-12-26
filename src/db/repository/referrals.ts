@@ -1,4 +1,4 @@
-import { eq, count } from "drizzle-orm";
+import { eq, count, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { mockStore, FacilityReferral } from "@/db/mock-store";
 import { getPatientById } from "./patients";
@@ -6,22 +6,21 @@ import { getFacilityById } from "./facilities";
 
 type ReferralRow = typeof schema.facilityReferrals.$inferSelect;
 
-async function rowToReferral(row: ReferralRow): Promise<FacilityReferral> {
-  const [patient, referringFacility, receivingFacility] = await Promise.all([
-    getPatientById(row.patientId),
-    getFacilityById(row.referringFacilityId),
-    getFacilityById(row.receivingFacilityId),
-  ]);
-
+function mapReferralRow(
+  row: ReferralRow,
+  patientName?: string,
+  referringFacilityName?: string,
+  receivingFacilityName?: string
+): FacilityReferral {
   return {
     id: row.id,
     referralCode: row.referralCode,
     patientId: row.patientId,
-    patientName: patient?.fullName,
+    patientName,
     referringFacilityId: row.referringFacilityId,
-    referringFacilityName: referringFacility?.name,
+    referringFacilityName,
     receivingFacilityId: row.receivingFacilityId,
-    receivingFacilityName: receivingFacility?.name,
+    receivingFacilityName,
     clinicalIndication: row.clinicalIndication,
     urgencyLevel: row.urgencyLevel as FacilityReferral["urgencyLevel"],
     acuityTier: row.acuityTier as FacilityReferral["acuityTier"],
@@ -43,6 +42,16 @@ async function rowToReferral(row: ReferralRow): Promise<FacilityReferral> {
   };
 }
 
+async function rowToReferral(row: ReferralRow): Promise<FacilityReferral> {
+  const [patient, referringFacility, receivingFacility] = await Promise.all([
+    getPatientById(row.patientId),
+    getFacilityById(row.referringFacilityId),
+    getFacilityById(row.receivingFacilityId),
+  ]);
+
+  return mapReferralRow(row, patient?.fullName, referringFacility?.name, receivingFacility?.name);
+}
+
 export async function listReferrals(filters?: {
   status?: string;
   patientId?: number;
@@ -54,7 +63,41 @@ export async function listReferrals(filters?: {
     list = mockStore.referrals;
   } else {
     const rows = await db.select().from(schema.facilityReferrals);
-    list = await Promise.all(rows.map(rowToReferral));
+    if (rows.length === 0) {
+      list = [];
+    } else {
+      const patientIds = Array.from(new Set(rows.map((r) => r.patientId)));
+      const facilityIds = Array.from(
+        new Set(rows.flatMap((r) => [r.referringFacilityId, r.receivingFacilityId]))
+      );
+
+      const [patientRows, facilityRows] = await Promise.all([
+        patientIds.length > 0
+          ? db
+              .select({ id: schema.patients.id, fullName: schema.patients.fullName })
+              .from(schema.patients)
+              .where(inArray(schema.patients.id, patientIds))
+          : Promise.resolve([]),
+        facilityIds.length > 0
+          ? db
+              .select({ id: schema.facilities.id, name: schema.facilities.name })
+              .from(schema.facilities)
+              .where(inArray(schema.facilities.id, facilityIds))
+          : Promise.resolve([]),
+      ]);
+
+      const patientMap = new Map(patientRows.map((p) => [p.id, p.fullName]));
+      const facilityMap = new Map(facilityRows.map((f) => [f.id, f.name]));
+
+      list = rows.map((row) =>
+        mapReferralRow(
+          row,
+          patientMap.get(row.patientId),
+          facilityMap.get(row.referringFacilityId),
+          facilityMap.get(row.receivingFacilityId)
+        )
+      );
+    }
   }
 
   return list.filter((r) => {
