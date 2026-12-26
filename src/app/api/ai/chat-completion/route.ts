@@ -23,29 +23,120 @@ const API_KEYS: Record<string, string | undefined> = {
   PERPLEXITY: process.env.PERPLEXITY_API_KEY,
 };
 
-// Simulated Intelligent Clinical Assistant Fallback for 100% Free / Zero-Key Execution
-async function* generateClinicalStream(messages: { role: string; content: string }[]): AsyncGenerator<string> {
-  const lastUserMsg = messages.filter((m) => m.role === 'user').pop()?.content?.toLowerCase() || '';
-  const isInitial = messages.filter((m) => m.role === 'user').length <= 1;
-  const isFinalCheck = messages.filter((m) => m.role === 'user').length >= 4;
+// Zero-cost clinical assistant fallback (no API key needed).
+// Deterministic WHO danger-sign detector: only reports signs the mother ACTUALLY mentioned
+// (English + Swahili), never invents symptoms and never defaults to "low risk" on a red flag.
+interface DangerSign {
+  label: string;
+  weight: number; // 1-10
+  pattern: RegExp;
+}
 
-  let reply = '';
-  if (isInitial) {
-    reply = "Habari Mama! Jina langu ni Daktari AI kutoka SEQOY. I hope you and your baby are doing well today. Can you tell me if you have been experiencing any headaches lately, and how severe they feel?";
-  } else if (lastUserMsg.includes('headache') || lastUserMsg.includes('kichwa') || lastUserMsg.includes('yes')) {
-    reply = "Asante for letting me know. Persistent headaches can sometimes be an early sign we need to watch. Have you noticed any blurred vision, seeing bright spots, or sudden swelling in your feet or face?";
-  } else if (lastUserMsg.includes('swelling') || lastUserMsg.includes('uvimbe') || lastUserMsg.includes('vision') || lastUserMsg.includes('macho')) {
-    reply = "Pole sana Mama. Are you currently having any severe abdominal pain under your ribs, or any vaginal bleeding or fluid leakage?";
-  } else if (isFinalCheck || lastUserMsg.includes('bleeding') || lastUserMsg.includes('damu') || lastUserMsg.includes('pain')) {
-    reply = "I understand completely Mama. Based on the symptoms you have shared today (severe persistent headache, blurred vision, marked edema), we need to ensure you get checked promptly at a health center for blood pressure and urine protein.\n\nRISK_ASSESSMENT_JSON:{\"score\": 8.4, \"level\": \"CRITICAL\", \"flags\": [\"Severe Headache\", \"Visual Scotoma\", \"Bilateral Edema\"], \"recommendation\": \"Critical preeclampsia danger signs detected. Immediate clinical referral to Level 5 facility with ICU and MgSO4 protocol recommended.\"}";
-  } else {
-    reply = "Thank you for sharing Mama. Is your baby kicking and moving actively as usual today?\n\nRISK_ASSESSMENT_JSON:{\"score\": 2.5, \"level\": \"LOW\", \"flags\": [\"Mild Fatigue\"], \"recommendation\": \"Normal ANC parameters. Continue routine iron supplements and hydration.\"}";
+const DANGER_SIGNS: DangerSign[] = [
+  { label: 'Convulsions / seizures', weight: 10, pattern: /convuls|seizure|\bfits?\b|degedege|kifafa/ },
+  { label: 'Loss of consciousness', weight: 9, pattern: /faint|unconscious|passed out|collaps|kuzimia|nimezimia|kupoteza fahamu/ },
+  { label: 'Heavy vaginal bleeding', weight: 9, pattern: /bleed|blood from|kutokwa na damu|kutokwa damu|damu nyingi|napata damu|\bdamu\b/ },
+  { label: 'Difficulty breathing', weight: 8, pattern: /(difficult|hard|short|trouble)\w*\s+(to\s+)?breath|breathless|kupumua|shida ya kupumua/ },
+  { label: 'Reduced or absent fetal movement', weight: 8, pattern: /(baby|fetus)\s+(is\s+)?(not|isn'?t|hardly|barely)\s+(moving|kicking)|less movement|reduced movement|no movement|hachezi|hasogei|haichezi|harakati.*(kupungua|hakuna)/ },
+  { label: 'Severe headache', weight: 7, pattern: /(severe|terrible|worst|strong|persistent|bad)\s+headache|headache.*(severe|terrible|won'?t go|not going)|maumivu makali ya kichwa|kichwa.*(kinauma sana|makali)/ },
+  { label: 'Blurred vision / seeing spots', weight: 7, pattern: /blur|see(ing)?\s+(spots|stars|flash)|vision|kutoona vizuri|macho.*(yanafifia|giza|hayaoni)|naona\s+giza/ },
+  { label: 'Severe upper abdominal pain', weight: 7, pattern: /(upper|epigastric|under (my )?ribs).*pain|pain.*(upper|under (my )?ribs)|severe\s+(abdominal|stomach)\s+pain|maumivu makali ya tumbo|chini ya mbavu/ },
+  { label: 'Water breaking / fluid leakage', weight: 7, pattern: /water (has )?broke|waters? broke|leaking (fluid|water)|fluid leak|chupa.*(imepasuka|kupasuka)|maji.*(yanatoka|yamepasuka)/ },
+  { label: 'Fever', weight: 5, pattern: /fever|high temperature|chills|homa|joto kali/ },
+  { label: 'Swelling of face or hands', weight: 5, pattern: /swollen (face|hands?)|(face|hands?)\s+(is|are)?\s*swell|swelling.*(face|hands?)|uvimbe.*(uso|mikono)|uso.*(umevimba|uvimbe)/ },
+  { label: 'Headache', weight: 4, pattern: /headache|kichwa.*(kuuma|kinauma|maumivu)|maumivu ya kichwa/ },
+  { label: 'Swollen feet', weight: 3, pattern: /swollen feet|swelling.*feet|feet.*swell|miguu.*(imevimba|uvimbe)|uvimbe.*miguu/ },
+];
+
+const NEGATION = /\b(no|not|never|without|don'?t|dont|didn'?t|haven'?t|sina|sijapata|sijaona|hapana|hakuna|haina)\b[^.!?]{0,25}$/;
+
+function detectDangerSigns(userText: string): DangerSign[] {
+  const found: DangerSign[] = [];
+  for (const sign of DANGER_SIGNS) {
+    const re = new RegExp(sign.pattern.source, 'g');
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(userText)) !== null) {
+      const before = userText.slice(Math.max(0, m.index - 30), m.index);
+      if (!NEGATION.test(before)) {
+        found.push(sign);
+        break;
+      }
+    }
+  }
+  // A more specific sign supersedes its generic form
+  const labels = new Set(found.map((f) => f.label));
+  return found.filter(
+    (f) =>
+      !(f.label === 'Headache' && labels.has('Severe headache')) &&
+      !(f.label === 'Swollen feet' && labels.has('Swelling of face or hands'))
+  );
+}
+
+const SCREENING_QUESTIONS = [
+  'Have you had any headaches lately, and how strong are they? (Una maumivu ya kichwa?)',
+  'Have you noticed blurred vision, seeing spots, or swelling of your face, hands or feet? (Macho kufifia au uvimbe?)',
+  'Do you have any bleeding, leaking fluid, fever, or strong pain under your ribs or in your tummy?',
+  'Is your baby moving and kicking as much as usual today? (Mtoto anacheza kama kawaida?)',
+];
+
+function buildClinicalReply(messages: { role: string; content: string }[]): string {
+  const userMsgs = messages.filter((m) => m.role === 'user').map((m) => m.content.toLowerCase());
+  const userText = userMsgs.join(' . ');
+  const turns = userMsgs.length;
+  const signs = detectDangerSigns(userText);
+
+  const maxWeight = signs.reduce((mx, s) => Math.max(mx, s.weight), 0);
+  const score = signs.length
+    ? Math.min(10, Math.round((maxWeight + Math.min(2, (signs.length - 1) * 0.5)) * 10) / 10)
+    : 1.5;
+  const level = score >= 8 ? 'CRITICAL' : score >= 6 ? 'HIGH' : score >= 4 ? 'MODERATE' : 'LOW';
+  const flags = signs.map((s) => s.label);
+
+  const recommendation =
+    level === 'CRITICAL'
+      ? 'Emergency danger sign reported. Refer immediately to the nearest facility with theatre, blood bank and ICU/HDU; confirm live bed and blood readiness before dispatch. Do not delay for further assessment.'
+      : level === 'HIGH'
+        ? 'Serious danger sign reported. Same-day assessment at a facility that can check blood pressure and urine protein; escalate to referral if BP is raised.'
+        : level === 'MODERATE'
+          ? 'Warning sign reported. Arrange a clinic review within 24 hours and re-check in 48 hours.'
+          : 'No danger signs reported so far. Continue routine ANC, iron/folate, hydration, and the 14-day check-in.';
+
+  const json = `RISK_ASSESSMENT_JSON:${JSON.stringify({ score, level, flags, recommendation })}`;
+  const disclaimer =
+    '\n\n(Automated WHO danger-sign check - it only reflects what you told me and does not replace a clinician. If you feel unwell, go to the nearest facility.)';
+
+  // Emergency: respond immediately, do not keep screening
+  if (level === 'CRITICAL') {
+    return (
+      `Pole sana Mama. What you described (${flags.join(', ')}) is an emergency danger sign. ` +
+      `Please go to the nearest hospital now or call for transport immediately - do not wait. ` +
+      `We are alerting your clinic so the hospital can prepare for your arrival.` +
+      disclaimer +
+      `\n\n${json}`
+    );
   }
 
-  const words = reply.split(' ');
-  for (const word of words) {
+  if (turns <= 1 && signs.length === 0) {
+    return `Habari Mama! Jina langu ni Daktari AI kutoka SEQOY. I'm here to check how you and your baby are doing today. ${SCREENING_QUESTIONS[0]}`;
+  }
+
+  const done = turns >= SCREENING_QUESTIONS.length + 1;
+  if (!done) {
+    const ack = signs.length ? `Thank you for telling me about ${flags.join(', ').toLowerCase()}. ` : 'Asante Mama. ';
+    return `${ack}${SCREENING_QUESTIONS[Math.min(turns, SCREENING_QUESTIONS.length - 1)]}${signs.length ? `\n\n${json}` : ''}`;
+  }
+
+  const summary = signs.length
+    ? `Based on what you shared (${flags.join(', ')}), ${recommendation}`
+    : `Thank you Mama - you did not report any danger signs today. ${recommendation}`;
+  return `${summary}${disclaimer}\n\n${json}`;
+}
+
+async function* generateClinicalStream(messages: { role: string; content: string }[]): AsyncGenerator<string> {
+  const reply = buildClinicalReply(messages);
+  for (const word of reply.split(' ')) {
     yield `${word} `;
-    await new Promise((r) => setTimeout(r, 40));
+    await new Promise((r) => setTimeout(r, 25));
   }
 }
 
