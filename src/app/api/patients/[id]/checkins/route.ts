@@ -3,14 +3,21 @@ import { z } from "zod";
 import * as patientsRepo from "@/db/repository/patients";
 import * as checkinsRepo from "@/db/repository/checkins";
 import { evaluateClinicalRisk } from "@/lib/clinical/risk-scorer";
-import { requirePermission } from "@/lib/rbac/server";
+import { requireAnyPermission } from "@/lib/rbac/server";
 import { logAudit } from "@/lib/security/audit";
 
+function parsePositiveId(raw: string): number | null {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
-  const auth = await requirePermission("canViewAllPatients");
+  const auth = await requireAnyPermission(["canViewAllPatients", "canViewAssignedOnly"]);
   if (!auth.ok) return auth.response;
 
-  const patientId = Number(params.id);
+  const patientId = parsePositiveId(params.id);
+  if (!patientId) return NextResponse.json({ error: "Invalid patient ID" }, { status: 400 });
+
   const checkins = await checkinsRepo.listCheckinsForPatient(patientId);
   return NextResponse.json({ patientId, total: checkins.length, checkins });
 }
@@ -32,11 +39,13 @@ const checkinSchema = z.object({
 });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const auth = await requirePermission("canViewAllPatients");
+  const auth = await requireAnyPermission(["canViewAllPatients", "canViewAssignedOnly"]);
   if (!auth.ok) return auth.response;
 
   try {
-    const patientId = Number(params.id);
+    const patientId = parsePositiveId(params.id);
+    if (!patientId) return NextResponse.json({ error: "Invalid patient ID" }, { status: 400 });
+
     const patient = await patientsRepo.getPatientById(patientId);
     if (!patient) return NextResponse.json({ error: "Patient not found" }, { status: 404 });
 

@@ -99,23 +99,23 @@ export default function PatientTable() {
   };
 
   return (
-    <div className="bg-card border border-border rounded-xl card-glow-primary">
+    <div className="bg-card border border-border rounded-md">
       <div className="p-5 border-b border-border flex flex-col lg:flex-row lg:items-center gap-3">
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
             <h2 className="section-header text-base">Enrolled Expectant Mothers</h2>
             {currentUser.permissions.canViewAssignedOnly && (
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-400 font-bold border border-teal-500/30">
+              <span className="text-[11px] px-2 py-0.5 rounded bg-teal-50 text-teal-700 font-bold border border-teal-200 dark:bg-teal-500/15 dark:text-teal-400 dark:border-teal-500/30">
                 CHP Assigned Zone
               </span>
             )}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">{filtered.length} mothers matching filters</p>
         </div>
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <Icon name="MagnifyingGlassIcon" size={14} variant="outline" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
-            className="input-field pl-8 w-48 text-xs h-8"
+            className="input-field pl-8 w-full sm:w-64 text-xs h-8"
             placeholder="Search name or phone..."
             value={search}
             onChange={(e) => {

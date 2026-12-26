@@ -52,7 +52,7 @@ export default function SurveillancePage() {
 
   return (
     <AppLayout>
-      <div className="px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
           <div>
             <div className="flex items-center gap-2">
@@ -69,14 +69,14 @@ export default function SurveillancePage() {
               tracked here only as an optional manual note for MoH reporting completeness — it isn't a product feature.
             </p>
           </div>
-          <button onClick={handleExportMOH711} className="btn-primary text-xs flex items-center gap-2">
+          <button onClick={handleExportMOH711} className="btn-primary text-xs flex items-center gap-2 self-start md:self-auto shrink-0">
             <Icon name="ArrowDownTrayIcon" size={14} variant="outline" />
             Export MOH 711
           </button>
         </div>
 
         {!loading && report?.insufficientData ? (
-          <div className="bg-card border border-border rounded-2xl p-8 text-center">
+          <div className="bg-card border border-border rounded-md p-8 text-center">
             <Icon name="ClipboardDocumentListIcon" size={28} variant="outline" className="text-muted-foreground mx-auto mb-2" />
             <p className="text-sm font-bold text-foreground">No MPDSR audits logged yet</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
@@ -87,30 +87,30 @@ export default function SurveillancePage() {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-card border border-border rounded-2xl p-5 card-glow-primary">
+              <div className="bg-card border border-border rounded-md p-5">
                 <div className="flex items-center justify-between">
                   <span className="stat-label">Delay 1: Danger Sign Identified</span>
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30 flex items-center justify-center">
                     <Icon name="PhoneIcon" size={16} variant="solid" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <span className="text-hero-metric text-emerald-400">{report?.delay1IdentifiedRatePercent ?? 0}%</span>
+                  <span className="text-hero-metric text-emerald-700 dark:text-emerald-400">{report?.delay1IdentifiedRatePercent ?? 0}%</span>
                   <p className="text-xs text-muted-foreground mt-1">
                     Of {report?.totalAudited ?? 0} audited cases, an early check-in flagged a danger sign before referral.
                   </p>
                 </div>
               </div>
 
-              <div className="bg-card border border-border rounded-2xl p-5 card-glow-primary">
+              <div className="bg-card border border-border rounded-md p-5">
                 <div className="flex items-center justify-between">
                   <span className="stat-label">Delay 3: Avg. Time to Admission</span>
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-md bg-navy-soft text-navy border border-navy-border dark:bg-white/10 dark:text-white dark:border-border flex items-center justify-center">
                     <Icon name="BuildingOffice2Icon" size={16} variant="solid" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <span className="text-hero-metric text-blue-400">
+                  <span className="text-hero-metric text-navy dark:text-white">
                     {report?.averageDelay3Minutes != null ? `${report.averageDelay3Minutes}m` : '—'}
                   </span>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -119,21 +119,21 @@ export default function SurveillancePage() {
                 </div>
               </div>
 
-              <div className="bg-card border border-border rounded-2xl p-5 card-glow-primary">
+              <div className="bg-card border border-border rounded-md p-5">
                 <div className="flex items-center justify-between">
                   <span className="stat-label">Preventable Delay Rate</span>
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30 flex items-center justify-center">
                     <Icon name="ExclamationTriangleIcon" size={16} variant="solid" />
                   </div>
                 </div>
                 <div className="mt-3">
-                  <span className="text-hero-metric text-amber-400">{report?.preventableRatePercent ?? 0}%</span>
+                  <span className="text-hero-metric text-amber-700 dark:text-amber-400">{report?.preventableRatePercent ?? 0}%</span>
                   <p className="text-xs text-muted-foreground mt-1">Share of audits where a preventable delay was identified.</p>
                 </div>
               </div>
             </div>
 
-            <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
+            <div className="bg-card border border-border rounded-md overflow-hidden">
               <div className="p-4 border-b border-border flex items-center gap-2">
                 <Icon name="ClipboardDocumentListIcon" size={18} variant="outline" className="text-primary" />
                 <h3 className="text-sm font-bold text-foreground">Maternal Near-Miss & Case Audits ({logs.length} Records)</h3>
@@ -141,7 +141,7 @@ export default function SurveillancePage() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-muted/40 text-muted-foreground border-b border-border uppercase font-semibold text-[10px] tracking-wider">
+                  <thead className="bg-secondary text-muted-foreground border-b border-border uppercase font-semibold text-[10px] tracking-wider">
                     <tr>
                       <th className="py-3 px-4">Audit ID / Patient</th>
                       <th className="py-3 px-4">County</th>
@@ -152,7 +152,7 @@ export default function SurveillancePage() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {logs.map((log) => (
-                      <tr key={log.id} className="hover:bg-muted/20 transition">
+                      <tr key={log.id} className="hover:bg-secondary/60 transition">
                         <td className="py-3 px-4">
                           <p className="font-bold text-foreground font-mono">AUDIT-#{log.id}</p>
                           <p className="text-[11px] text-muted-foreground">{log.patientName}</p>
@@ -163,7 +163,7 @@ export default function SurveillancePage() {
                           <p className="text-[11px]"><strong className="text-foreground">D3:</strong> {log.delay3Factor || '—'}</p>
                         </td>
                         <td className="py-3 px-4">
-                          <span className="text-emerald-400 font-bold text-xs flex items-center gap-1">
+                          <span className="text-emerald-700 dark:text-emerald-400 font-bold text-xs flex items-center gap-1">
                             <Icon name="CheckCircleIcon" size={14} variant="solid" />
                             {log.clinicalOutcome}
                           </span>

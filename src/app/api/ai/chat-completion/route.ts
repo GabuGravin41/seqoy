@@ -1,6 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getServerSession } from '@/lib/auth/session';
 import { redactPiiForExternalLlm } from '@/lib/security/privacy';
+
+const chatMessageSchema = z.object({
+  role: z.enum(['system', 'user', 'assistant']),
+  content: z.string().min(1).max(4000),
+});
+
+const chatCompletionSchema = z.object({
+  provider: z.string().max(40).default('ANTHROPIC'),
+  model: z.string().max(100).default('claude-sonnet-4-6'),
+  messages: z.array(chatMessageSchema).min(1).max(30),
+  stream: z.boolean().default(false),
+});
 
 const API_KEYS: Record<string, string | undefined> = {
   OPEN_AI: process.env.OPENAI_API_KEY,
@@ -11,7 +24,7 @@ const API_KEYS: Record<string, string | undefined> = {
 };
 
 // Simulated Intelligent Clinical Assistant Fallback for 100% Free / Zero-Key Execution
-async function* generateClinicalStream(messages: any[]): AsyncGenerator<string> {
+async function* generateClinicalStream(messages: { role: string; content: string }[]): AsyncGenerator<string> {
   const lastUserMsg = messages.filter((m) => m.role === 'user').pop()?.content?.toLowerCase() || '';
   const isInitial = messages.filter((m) => m.role === 'user').length <= 1;
   const isFinalCheck = messages.filter((m) => m.role === 'user').length >= 4;
@@ -42,20 +55,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  let body: any = {};
-
   try {
-    body = await request.json();
-    const { provider = 'ANTHROPIC', model = 'claude-sonnet-4-6', messages, stream = false } = body;
-
-    if (!messages?.length) {
+    const parsed = chatCompletionSchema.safeParse(await request.json());
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Missing required messages array', details: 'Request validation failed' },
+        { error: 'Invalid chat completion payload', details: parsed.error.issues },
         { status: 400 }
       );
     }
 
-    const apiKey = API_KEYS[provider?.toUpperCase()] || API_KEYS.ANTHROPIC || API_KEYS.GEMINI || API_KEYS.OPENAI;
+    const { provider, model, messages, stream } = parsed.data;
+
+    const apiKey = API_KEYS[provider.toUpperCase()] || API_KEYS.ANTHROPIC || API_KEYS.GEMINI || API_KEYS.OPENAI;
 
     // 1. If Anthropic API Key is available, call Anthropic API directly (with ODPC PII redaction)
     if (apiKey && apiKey.startsWith('sk-ant-') && (provider.toUpperCase() === 'ANTHROPIC' || model.includes('claude'))) {

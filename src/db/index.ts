@@ -29,6 +29,13 @@ function createDb(): SeqoyDb {
 
 let dbInstance: SeqoyDb | null = null;
 
+function ensureDbInstance(): SeqoyDb {
+  if (!dbInstance) {
+    dbInstance = createDb();
+  }
+  return dbInstance;
+}
+
 export function getDb(): SeqoyDb | null {
   if (!connectionString) {
     if (process.env.NODE_ENV === "production") {
@@ -39,11 +46,8 @@ export function getDb(): SeqoyDb | null {
     console.warn("⚠️ DATABASE_URL is not set. Using mock/in-memory mode for offline development.");
     return null;
   }
-  if (!dbInstance) {
-    dbInstance = createDb();
-  }
-  return dbInstance;
+  return ensureDbInstance();
 }
 
-export const db = connectionString ? createDb() : null;
+export const db: SeqoyDb | null = connectionString ? ensureDbInstance() : null;
 export { schema };

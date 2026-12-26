@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
+import { getDefaultRouteForRole, useAuth } from '@/context/AuthContext';
 
 const STAFF_ROLES = [
   { label: 'System Admin', email: 'admin@seqoy.health' },
@@ -14,9 +14,17 @@ const STAFF_ROLES = [
   { label: 'CHP', email: 'chp@seqoy.health' },
 ];
 
+function getSafeRedirect(raw: string | null): string | null {
+  if (!raw) return null;
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+    return null;
+  }
+  return raw;
+}
+
 export default function SignInPage() {
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get('redirect') || '/capacity';
+  const explicitRedirect = getSafeRedirect(searchParams.get('redirect'));
   const { refreshProfile } = useAuth();
 
   const [email, setEmail] = useState('admin@seqoy.health');
@@ -44,7 +52,8 @@ export default function SignInPage() {
       }
 
       refreshProfile();
-      window.location.href = redirectTo;
+      const target = explicitRedirect || getDefaultRouteForRole(data?.user?.role);
+      window.location.href = target;
     } catch {
       setError('Could not connect to server. Please try again.');
       setSubmitting(false);

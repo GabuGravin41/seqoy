@@ -98,7 +98,7 @@ export default function PrimaryClinicsPage() {
 
   return (
     <AppLayout>
-      <div className="px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
           <div>
@@ -116,14 +116,14 @@ export default function PrimaryClinicsPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="relative">
+          <div className="flex items-center gap-3 w-full md:w-auto">
+            <div className="relative flex-1 sm:flex-initial">
               <input
                 type="text"
                 placeholder="Search primary clinic or MFL..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="input-field text-xs pl-8 w-64"
+                className="input-field text-xs pl-8 w-full sm:w-64"
               />
               <Icon
                 name="MagnifyingGlassIcon"
@@ -140,42 +140,42 @@ export default function PrimaryClinicsPage() {
           {filtered.map((clinic) => (
             <div
               key={clinic.id}
-              className="bg-card border border-border rounded-2xl p-5 card-glow-primary flex flex-col justify-between space-y-4 hover:border-primary/40 transition"
+              className="bg-card border border-border rounded-md p-5 flex flex-col justify-between space-y-4 hover:border-navy/35 transition"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-bold text-foreground">{clinic.name}</h3>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-foreground truncate">{clinic.name}</h3>
                     <p className="text-[11px] text-primary font-mono mt-0.5">{clinic.mflCode}</p>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground border border-border">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-secondary text-muted-foreground border border-border shrink-0">
                     {clinic.subCounty}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 mt-4">
-                  <div className="p-2.5 bg-muted/40 rounded-xl border border-border">
+                  <div className="p-2.5 bg-secondary rounded-md border border-border">
                     <span className="stat-label text-[10px]">Enrolled Mothers</span>
-                    <p className="text-lg font-bold text-foreground mt-0.5">{clinic.enrolledMothersCount}</p>
+                    <p className="text-lg font-bold text-foreground mt-0.5 font-tabular">{clinic.enrolledMothersCount}</p>
                   </div>
-                  <div className="p-2.5 bg-muted/40 rounded-xl border border-border">
+                  <div className="p-2.5 bg-secondary rounded-md border border-border">
                     <span className="stat-label text-[10px]">Critical Alerts</span>
-                    <p className="text-lg font-bold text-critical mt-0.5">{clinic.criticalCasesCount}</p>
+                    <p className="text-lg font-bold text-scarlet dark:text-red-400 mt-0.5 font-tabular">{clinic.criticalCasesCount}</p>
                   </div>
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-border space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Midwife-in-Charge:</span>
-                    <span className="font-semibold text-foreground">{clinic.inCharge}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground shrink-0">Midwife-in-Charge:</span>
+                    <span className="font-semibold text-foreground truncate">{clinic.inCharge}</span>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Direct Contact:</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground shrink-0">Direct Contact:</span>
                     <span className="font-mono text-foreground font-semibold">{clinic.phone}</span>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Referral Link:</span>
-                    <span className="font-semibold text-primary truncate max-w-[140px]" title={clinic.assignedReferralHospital}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground shrink-0">Referral Link:</span>
+                    <span className="font-semibold text-primary truncate max-w-[160px]" title={clinic.assignedReferralHospital}>
                       {clinic.assignedReferralHospital}
                     </span>
                   </div>

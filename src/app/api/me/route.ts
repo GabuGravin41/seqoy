@@ -10,6 +10,10 @@ export async function GET() {
   }
 
   const dbProfile = await getUserProfile(session.userId);
+  if (dbProfile && dbProfile.isActive === false) {
+    return NextResponse.json({ error: "Account deactivated" }, { status: 403 });
+  }
+
   const profile = dbProfile ?? {
     id: session.userId,
     email: session.email,
