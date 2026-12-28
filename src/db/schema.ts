@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, timestamp, boolean, jsonb, doublePrecision, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, boolean, jsonb, doublePrecision, varchar, index } from "drizzle-orm/pg-core";
 
 // Health Facilities (Clinics and Referral Hospitals)
 export const facilities = pgTable("facilities", {
@@ -12,7 +12,9 @@ export const facilities = pgTable("facilities", {
   emergencyPhone: varchar("emergency_phone", { length: 50 }).notNull(),
   isReferralCenter: boolean("is_referral_center").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (t) => ({
+  countyTierIdx: index("facilities_county_tier_idx").on(t.county, t.tier),
+}));
 
 // Expectant Mothers / Patients
 export const patients = pgTable("patients", {
@@ -50,7 +52,11 @@ export const patients = pgTable("patients", {
   consentVersion: varchar("consent_version", { length: 20 }).default("ODPC-2026-v1"),
 
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (t) => ({
+  facilityIdx: index("patients_primary_facility_idx").on(t.primaryFacilityId),
+  riskIdx: index("patients_risk_level_idx").on(t.currentRiskLevel),
+  phoneIdx: index("patients_phone_idx").on(t.phoneNumber),
+}));
 
 // Remote Health Check-in Logs (Voice AI, USSD, SMS, WhatsApp)
 export const healthCheckins = pgTable("health_checkins", {
@@ -89,7 +95,10 @@ export const healthCheckins = pgTable("health_checkins", {
 
   flaggedForImmediateReferral: boolean("flagged_for_immediate_referral").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (t) => ({
+  patientCreatedIdx: index("health_checkins_patient_created_idx").on(t.patientId, t.createdAt),
+  riskLevelIdx: index("health_checkins_risk_level_idx").on(t.riskLevel),
+}));
 
 // Real-Time Hospital Capacity State (Delay 3: facility readiness visibility)
 export const hospitalCapacities = pgTable("hospital_capacities", {
@@ -180,7 +189,11 @@ export const facilityReferrals = pgTable("facility_referrals", {
   acknowledgedAt: timestamp("acknowledged_at"),
   admittedAt: timestamp("admitted_at"),
   completedAt: timestamp("completed_at"),
-});
+}, (t) => ({
+  patientIdx: index("referrals_patient_idx").on(t.patientId),
+  receivingStatusIdx: index("referrals_receiving_status_idx").on(t.receivingFacilityId, t.status),
+  referringIdx: index("referrals_referring_idx").on(t.referringFacilityId),
+}));
 
 // MPDSR (Maternal & Perinatal Death Surveillance & Response) Audit Logs.
 // Delay 1 and Delay 3 durations are populated from real check-in/referral
@@ -205,7 +218,10 @@ export const mpdsrAuditLogs = pgTable("mpdsr_audit_logs", {
 
   executiveAuditSummary: text("executive_audit_summary").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (t) => ({
+  countyIdx: index("mpdsr_county_idx").on(t.county),
+  patientIdx: index("mpdsr_patient_idx").on(t.patientId),
+}));
 
 // Application-level identity & per-user clinical staff accounts.
 export const userProfiles = pgTable("user_profiles", {
@@ -220,7 +236,10 @@ export const userProfiles = pgTable("user_profiles", {
   facilityName: varchar("facility_name", { length: 255 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (t) => ({
+  emailIdx: index("user_profiles_email_idx").on(t.email),
+  facilityIdx: index("user_profiles_facility_idx").on(t.facilityId),
+}));
 
 // Access/audit trail for patient data and privileged clinical operations.
 export const auditLogs = pgTable("audit_logs", {
@@ -232,4 +251,7 @@ export const auditLogs = pgTable("audit_logs", {
   entityId: varchar("entity_id", { length: 50 }),
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (t) => ({
+  actorCreatedIdx: index("audit_logs_actor_created_idx").on(t.actorUserId, t.createdAt),
+  entityIdx: index("audit_logs_entity_idx").on(t.entityType, t.entityId),
+}));
